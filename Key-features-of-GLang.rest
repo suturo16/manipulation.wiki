@@ -1,0 +1,82 @@
+GLang++
+=========
+
+The goal of this page is to highlight some of the key features of GLang++.
+
+Modularization
+--------------
+
+The first major feature of GLang++ compared to its predecessors Giskard-YAML and GLang, is its ability to load external files into a controller's scope. There are two kinds of imports: Anonymous imports and named imports. Let's look at an example...
+
+.. code-block:: python
+    :title: math.gpp
+
+    unitX = vec3(1,0,0);
+    unitY = vec3(0,1,0);
+    unitZ = vec3(0,0,1);
+
+
+.. code-block:: python
+    :title: myrobot.gpp
+
+    height = 1.68;
+    width = 0.6;
+    depth = 0.4;
+
+
+Above we have two files that we can now import into our main controller file.
+
+.. code-block:: python
+    :title: main.gpp
+
+    import "math.gpp";
+    import "myrobot.gpp" as robot;
+
+    robot_head = unitZ * robot.height;
+
+
+Within our main file we can now access all the expressions from `myrobot.gpp` using the prefix :code:`robot.`. The expressions from `math.gpp` can be accessed directly. This kind of importing allows us de-clutter our main controller files and avoid writing repetitive code. For controller generation, the alias helps us to abstract away from a specific robot implementation and built a generator that can just make assumptions about what structures will be defined for any robot. This essentially boils down assuming the existence of an interface for our robots.
+
+
+Custom Functions
+----------------
+
+The second major feature of GLang++ is its ability to define custom functions and use them for controller generation. The function's declarations are typed, which allows functions to be overloaded. 
+
+.. code-block:: python
+    
+    def vec3 normalize(vec3 a) {
+        return 1 / norm(a) * a;
+    };
+
+    goal = inputVec3('goal');
+    pos  = vec3(inputJoint('x'), inputJoint('y'), inputJoint('z'));
+
+    goal_dir = normalize(goal - pos);
+
+
+The example above shows a definition for a function that normalizes a vector and its subsequent use in an expression. This kind of function definition is another essential way of avoiding redundant code. It also gives us the opportunity to write controller generators that don't have to know everything about the domain of building controllers, but rather build smaller ones that associate high-level symbols with predefined functions and combine these in a meaningful way.
+In order to avoid confusion about this: Functions can not only be used to generate mathematical expressions, but also structures like lists, strings and constraints.
+
+
+Lists 
+-----
+
+The last grand improvement of GLang++ are lists and their concatenation. A quick example:
+
+.. code-block:: python
+
+    controllables1 = [controllableC(-0.3, 0.3, 0.01, "joint_a"),
+                      controllableC(-0.3, 0.3, 0.01, "joint_b")];
+
+    controllables2 = [controllableC(-0.3, 0.3, 0.01, "joint_c"),
+                      controllableC(-0.3, 0.3, 0.01, "joint_d")];
+
+    controllables3 = [controllableC(-0.3, 0.3, 0.01, "joint_e"),
+                      controllableC(-0.3, 0.3, 0.01, "joint_f")];
+
+    QPController(controllables1 + controllables3, some_soft_constraints, some_hard_constraints);
+
+
+In the example above, controllable constraints are grouped together into three groups using lists. For the instantiation of the controller, two of these lists are joined using the :code:`+` operator, to form the list of controllables used by the controller.
+Overall, lists help us to structure our code better and provide a very simple way to incrementally increase the amount of constraints considered by the controller. 
